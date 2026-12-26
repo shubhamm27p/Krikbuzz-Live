@@ -1,0 +1,22 @@
+{
+  "name": "krikbuzz-live",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "workspaces": [
+    "packages/shared",
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "build": "npm -w @krikbuzz/shared run build && npm -w @krikbuzz/api run build && npm -w @krikbuzz/web run build",
+    "dev:api": "npm -w @krikbuzz/api run dev",
+    "dev:web": "npm -w @krikbuzz/web run dev",
+    "test": "npm -w @krikbuzz/shared test && npm -w @krikbuzz/api test",
+    "test:load": "node scripts/loadtest-ws.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "vitest": "^5.1.2"
+  }
+}
