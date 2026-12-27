@@ -2,6 +2,38 @@
 
 Real-time, mobile-first cricket match centre with sub-second WebSocket fan-out, zero-gap reconnect replay, over predictions + live leaderboard, rate-limited & AI-moderated fan chat, non-blocking AI commentary, and grounded "Ask the Match" Q&A.
 
+- **Live App (Vercel):** https://krikbuzz-live-ten-livid.vercel.app
+- **Backend API & WS (Render):** https://krikbuzz-live-c4j1.onrender.com (`GET /api/health`)
+- **Architecture & Trade-Offs:** See [ARCHITECTURE.md](./ARCHITECTURE.md)
+
+## Feature Status
+
+| Requirement | Feature | Status |
+| --- | --- | --- |
+| **M1** | Auth (signup/login, Bearer JWT, `scrypt`, server-enforced `fan`/`admin` roles) | Done |
+| **M2** | Sequenced ball feed, legal-ball-only overs, exact CRR, always-live `demo` match | Done |
+| **M3** | Raw WS `/ws?matchId=<id>&since=<seq>`, `< 1s` fan-out (`p99=26ms` @ 50 clients), zero-gap replay | Done |
+| **M4** | Over predictions (`0-5`/`6-10`/`11+`), server lock, no duplicates, `10/3/0` scoring, leaderboard | Done |
+| **M5** | Realtime fan chat, `5 msgs / 10s` rate limit (`429`), AI moderation (`422`) | Done |
+| **M6** | Async once-per-ball AI commentary + grounded "Ask the Match" with numeric guard & caching | Done |
+| **M7** | Mobile-first UI, loading/empty/error states, ARIA/keyboard basics, draggable mini scoreboard, 1st innings scorecard toggle | Done |
+| **G1** | Multi-instance WS scaling via Redis Pub/Sub (`docker compose --profile scale up`) | Ready |
+| **G2** | Innings summary with 3 highlights on innings end | Done |
+| **Bonus** | Offline PWA scorecard, Voice "Ask the Match" (Web Speech API), Web Push wicket alerts (VAPID) | Done |
+
+## Test Logins (Local Dev)
+
+- **Fan account:** Sign up directly in the UI (or in local dev mode use seeded `aarav.demo@krikbuzz.live` / `DemoFan123!`).
+- **Admin account (local dev default):** Configured via `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `.env` (default local dev: `admin@krikbuzz.live` / `AdminPass123!`; overridden to a strong secret in production).
+
+## AI Usage & Cost-Control Log
+
+- **Multi-provider routing with auto-failover:**
+  - `commentary` / `moderation`: **Groq (`llama-3.1-8b-instant`)** → Cloudflare → Gemini → OpenRouter → Ollama → template/rule fallback
+  - `ask` / `summary`: **Gemini (`gemini-2.5-flash`)** → Groq → OpenRouter → Ollama → Cloudflare → deterministic SQL/facts fallback
+- **Quota optimizations:** 1 commentary call per ball (never per fan), bounded async queue with RPM window & exponential backoff, `(matchId, cycle, question, lastSeq)` answer cache, and deterministic numeric verification guard.
+- **Development:** Built and audited with AI coding assistance (architecture design, code review, security audit, and test verification); all code reviewed, built, load-tested, and deployed live.
+
 ## Architecture Highlights
 
 - **Monorepo**: `packages/shared` (scoring engine, prediction rules, Zod schemas), `apps/api` (Fastify + raw `ws` + simulator + AI queue), `apps/web` (React + Vite + Tailwind CSS + PWA).
